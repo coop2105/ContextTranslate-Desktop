@@ -1,7 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Net.Http;
+using System.Text.Json;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,10 +23,14 @@ namespace ContextTranslateDesktop
     {
         private const int HOTKEY_ID = 9000;
         private const int OCR_HOTKEY_ID = 9001;
-        private const uint MOD_ALT = 0x0001;
+        private const uint MOD_ALT = 0x0001;    
         private const uint MOD_CONTROL = 0x0002;
         private const uint MOD_SHIFT = 0x0004;
         private const int WM_HOTKEY = 0x0312;
+        private const string CURRENT_APP_VERSION = "1.1.0";
+        private const string LATEST_RELEASE_API = "https://api.github.com/repos/coop2105/ContextTranslate-Desktop/releases/latest";
+        private const string RELEASES_PAGE_URL = "https://github.com/coop2105/ContextTranslate-Desktop/releases/latest";
+        private bool _updateCheckedOnStartup;
 
         [DllImport("user32.dll")]
         private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
@@ -124,6 +130,7 @@ namespace ContextTranslateDesktop
         private NotifyIcon? _trayIcon;
         private bool _hotkeyRegistered;
         private bool _ocrHotkeyRegistered;
+        private bool _isOcrActive;
         private bool _forceExit;
         private bool _loadingLangs;
         private bool _loadingUi;
@@ -180,6 +187,11 @@ namespace ContextTranslateDesktop
                 _trayIcon?.Dispose();
                 _translator.Dispose();
             };
+
+            if (!startInBackground)
+            {
+                Loaded += MainWindow_FirstRunGuide;
+            }
 
             if (startInBackground) Hide();
         }
@@ -321,6 +333,15 @@ namespace ContextTranslateDesktop
             menu.Items.Add("Cài đặt & Thuật ngữ...", null, (_, _) => OpenSettings());
             menu.Items.Add("Duyệt & Xuất thẻ Anki (.tsv)...", null, (_, _) => OpenAnkiBrowser());
             menu.Items.Add("Mở thư mục dữ liệu", null, (_, _) => Process.Start("explorer.exe", _store.DataDir));
+            menu.Items.Add("Hướng dẫn sử dụng", null, (_, _) =>
+            {
+                BringMainToFront();
+                ShowFirstRunGuideIfNeeded(forceShow: true);
+            });
+            menu.Items.Add("Kiểm tra cập nhật", null, async (_, _) =>
+            {
+                await CheckForUpdatesAsync(showUpToDateMessage: true);
+            });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Thoát hẳn", null, (_, _) =>
             {
@@ -868,6 +889,16 @@ namespace ContextTranslateDesktop
 
         private async void OcrCaptureBtn_Click(object sender, RoutedEventArgs e)
         {
+            // Nếu đang quét/xử lý OCR thì bỏ qua mọi lần bấm phím tắt sau
+            if (_isOcrActive)
+                return;
+
+            // Nếu cửa sổ kết quả dịch OcrResultOverlay đang mở cũng bỏ qua
+            if (System.Windows.Application.Current.Windows.OfType<OcrResultOverlay>().Any())
+                return;
+
+            _isOcrActive = true;
+
             bool wasVisible = IsVisible;
             WindowState prevState = WindowState;
             try
@@ -1077,6 +1108,11 @@ namespace ContextTranslateDesktop
                 StatusText.Text = $"Lỗi OCR: {ex.Message}";
                 _trayIcon?.ShowBalloonTip(3000, "ContextTranslate", $"Lỗi OCR: {ex.Message}", ToolTipIcon.Warning);
             }
+            finally
+            {
+                // Đảm bảo luôn mở khóa lại dù chụp xong, nhấn Esc hủy hay xảy ra lỗi
+                _isOcrActive = false;
+            }
         }
 
 
@@ -1235,6 +1271,130 @@ namespace ContextTranslateDesktop
                     }
                 }
             };
+        }
+
+        private async void MainWindow_FirstRunGuide(object sender, RoutedEventArgs e)
+        {
+            Loaded -= MainWindow_FirstRunGuide;
+            ShowFirstRunGuideIfNeeded();
+
+            if (!_updateCheckedOnStartup)
+            {
+                _updateCheckedOnStartup = true;
+                await CheckForUpdatesAsync(showUpToDateMessage: false);
+            }
+        }
+
+        private async Task CheckForUpdatesAsync(bool showUpToDateMessage)
+        {
+            try
+            {
+                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("ContextTranslate-Desktop");
+
+                string json = await http.GetStringAsync(LATEST_RELEASE_API);
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+
+                if (!root.TryGetProperty("tag_name", out var tagProp))
+                    return;
+
+                string tagName = (tagProp.GetString() ?? "").Trim();
+                string cleanRemoteVer = tagName.TrimStart('v', 'V');
+
+                if (!Version.TryParse(cleanRemoteVer, out var remoteVersion) ||
+                    !Version.TryParse(CURRENT_APP_VERSION, out var currentVersion))
+                    return;
+
+                if (remoteVersion > currentVersion)
+                {
+                    string downloadUrl = RELEASES_PAGE_URL;
+                    if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var asset in assets.EnumerateArray())
+                        {
+                            string name = asset.TryGetProperty("name", out var n) ? (n.GetString() ?? "") : "";
+                            string url = asset.TryGetProperty("browser_download_url", out var u) ? (u.GetString() ?? "") : "";
+                            if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(url))
+                            {
+                                downloadUrl = url;
+                                break;
+                            }
+                        }
+                    }
+
+                    string notes = root.TryGetProperty("body", out var bodyProp)
+                        ? (bodyProp.GetString() ?? "").Trim()
+                        : "";
+                    if (notes.Length > 350)
+                        notes = notes[..350] + "...";
+
+                    string message = $"Đã có phiên bản mới: {tagName} (hiện tại: v{CURRENT_APP_VERSION}).";
+                    if (!string.IsNullOrWhiteSpace(notes))
+                        message += $"\n\nThay đổi:\n{notes}";
+                    message += "\n\nBạn có muốn mở trình duyệt để tải bộ cài mới không?";
+
+                    var result = System.Windows.MessageBox.Show(
+                        message,
+                        "Cập nhật ContextTranslate",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Information);
+
+                    if (result == MessageBoxResult.Yes)
+                    {
+                        Process.Start(new ProcessStartInfo
+                        {
+                            FileName = downloadUrl,
+                            UseShellExecute = true
+                        });
+                    }
+                }
+                else if (showUpToDateMessage)
+                {
+                    System.Windows.MessageBox.Show(
+                        $"Bạn đang dùng phiên bản mới nhất (v{CURRENT_APP_VERSION}).",
+                        "Kiểm tra cập nhật",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                // Khi tự kiểm tra lúc mở app mà mất mạng thì bỏ qua im lặng
+                if (showUpToDateMessage)
+                {
+                    System.Windows.MessageBox.Show(
+                        $"Không kiểm tra được bản cập nhật:\n{ex.Message}",
+                        "Kiểm tra cập nhật",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                }
+            }
+        }
+
+        private void ShowFirstRunGuideIfNeeded(bool forceShow = false)
+        {
+            string markerPath = System.IO.Path.Combine(_store.DataDir, ".onboarding_seen");
+            if (!forceShow && System.IO.File.Exists(markerPath))
+                return;
+
+            try
+            {
+                System.IO.Directory.CreateDirectory(_store.DataDir);
+                System.IO.File.WriteAllText(markerPath, DateTime.UtcNow.ToString("O"));
+            }
+            catch { }
+
+            var guide = new OnboardingWindow(
+                _store.Settings.GetHotkeyDisplay(),
+                _store.Settings.GetOcrHotkeyDisplay())
+            {
+                Owner = this
+            };
+            guide.ShowDialog();
+
+            if (guide.OpenSettingsAfterClose)
+                OpenSettings();
         }
 
     }

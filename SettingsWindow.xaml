@@ -1,0 +1,295 @@
+﻿<Window x:Class="ContextTranslateDesktop.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cài đặt - ContextTranslate"
+        Width="540"
+        Height="690"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource SurfaceWhiteBrush}"
+        FontFamily="{StaticResource AppFontFamily}"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
+    <DockPanel Margin="20,16,20,16">
+        <!-- HEADER -->
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <TextBlock Text="Cài đặt ContextTranslate"
+                       FontSize="20"
+                       FontWeight="Bold"
+                       Foreground="{StaticResource BrandBlueBrush}"/>
+            <Border Style="{StaticResource BrandUnderlineStyle}"/>
+        </StackPanel>
+
+        <!-- FOOTER BUTTONS -->
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Border Style="{StaticResource DividerStyle}" Margin="0,0,0,12"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Hủy"
+                        Click="Cancel_Click"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Margin="0,0,8,0"/>
+                <Button Content="Lưu cài đặt"
+                        Click="Save_Click"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Padding="20,8"/>
+            </StackPanel>
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,4,0">
+                <!-- HỆ THỐNG & KHỞI ĐỘNG -->
+                <Border Style="{StaticResource SectionHeaderBorderStyle}">
+                    <TextBlock Text="HỆ THỐNG &amp; KHỞI ĐỘNG" Style="{StaticResource SectionHeaderTextStyle}"/>
+                </Border>
+                <StackPanel Margin="4,10,4,14">
+                    <CheckBox x:Name="StartWithWindowsCheck"
+                              Content="Tự chạy ngầm cùng Windows khi mở máy"
+                              Foreground="{StaticResource TextPrimaryBrush}"
+                              FontSize="12.5"
+                              Margin="0,0,0,10"/>
+                    <TextBlock Text="Khi bấm nút đóng (✕) ở cửa sổ chính:"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Margin="0,0,0,5"/>
+                    <ComboBox x:Name="CloseActionCombo" Style="{StaticResource FlatComboBoxStyle}">
+                        <ComboBoxItem Content="Luôn hỏi lại (giống DeepL)"/>
+                        <ComboBoxItem Content="Ẩn xuống khay hệ thống (chạy ngầm)"/>
+                        <ComboBoxItem Content="Thoát hẳn ứng dụng"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <Border Style="{StaticResource DividerStyle}" Margin="0,0,0,14"/>
+
+                <!-- NHÀ CUNG CẤP AI & API KEY -->
+                <Border Style="{StaticResource SectionHeaderBorderStyle}">
+                    <TextBlock Text="NHÀ CUNG CẤP AI &amp; API KEY" Style="{StaticResource SectionHeaderTextStyle}"/>
+                </Border>
+                <StackPanel Margin="4,10,4,14">
+                    <CheckBox x:Name="UseFreeCheck"
+                              Content="Ưu tiên dùng Google Translate miễn phí (vẫn tự dùng miễn phí nếu chưa nhập key hoặc AI hết quota)"
+                              Foreground="{StaticResource TextPrimaryBrush}"
+                              FontSize="12"
+                              Margin="0,0,0,10"/>
+
+                    <TextBlock Text="Nhà cung cấp:"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               FontWeight="SemiBold"
+                               FontSize="12"/>
+                    <ComboBox x:Name="ProviderCombo"
+                              Style="{StaticResource FlatComboBoxStyle}"
+                              Margin="0,4,0,10"
+                              SelectionChanged="ProviderCombo_SelectionChanged"/>
+
+                    <TextBlock Text="API Key (để trống nếu dùng miễn phí; tự nhận diện AIza/AQ., sk-, gsk_, sk-ant-...):"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               FontWeight="SemiBold"
+                               FontSize="12"/>
+                    <Grid Margin="0,4,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ApiKeyTextBox"
+                                 Style="{StaticResource FlatTextBoxStyle}"
+                                 Visibility="Collapsed"/>
+                        <PasswordBox x:Name="ApiKeyPasswordBox"
+                                     Style="{StaticResource FlatPasswordBoxStyle}"/>
+                        <Button x:Name="ToggleKeyBtn"
+                                Grid.Column="1"
+                                Content="Hiện"
+                                Click="ToggleKey_Click"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="12,5"
+                                Margin="8,0,0,0"/>
+                    </Grid>
+
+                    <StackPanel x:Name="CustomAiPanel" Visibility="Collapsed" Margin="0,4,0,0">
+                        <TextBlock Text="Base URL (OpenAI-compatible):"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   FontSize="12"/>
+                        <TextBox x:Name="CustomBaseUrlBox"
+                                 Style="{StaticResource FlatTextBoxStyle}"
+                                 Margin="0,3,0,8"/>
+                        <TextBlock Text="Model ID (ngăn cách dấu phẩy nếu nhiều):"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   FontSize="12"/>
+                        <TextBox x:Name="CustomModelBox"
+                                 Style="{StaticResource FlatTextBoxStyle}"
+                                 Margin="0,3,0,4"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Style="{StaticResource DividerStyle}" Margin="0,0,0,14"/>
+
+                <!-- NGÔN NGỮ, PHÍM TẮT & GỢI Ý ĐỒNG NGHĨA -->
+                <Border Style="{StaticResource SectionHeaderBorderStyle}">
+                    <TextBlock Text="NGÔN NGỮ, PHÍM TẮT &amp; GỢI Ý ĐỒNG NGHĨA" Style="{StaticResource SectionHeaderTextStyle}"/>
+                </Border>
+                <StackPanel Margin="4,10,4,14">
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Ngôn ngữ nguồn:"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"/>
+                            <ComboBox x:Name="SourceLangCombo"
+                                      Style="{StaticResource FlatComboBoxStyle}"
+                                      Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Ngôn ngữ đích:"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"/>
+                            <ComboBox x:Name="TargetLangCombo"
+                                      Style="{StaticResource FlatComboBoxStyle}"
+                                      Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="Phím tắt dịch nhanh:"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Margin="0,2,0,6"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <CheckBox x:Name="ModCtrlCheck" Content="Ctrl" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                        <CheckBox x:Name="ModAltCheck" Content="Alt" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                        <CheckBox x:Name="ModShiftCheck" Content="Shift" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="+" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="HotkeyKeyCombo" Style="{StaticResource FlatComboBoxStyle}" Width="74"/>
+                    </StackPanel>
+
+                    <CheckBox x:Name="EnableDoubleCopyCheck"
+                              Content="Nhấn Ctrl + C hai lần nhanh để dịch đoạn vừa chọn"
+                              Foreground="{StaticResource TextPrimaryBrush}"
+                              FontSize="12"
+                              Margin="0,0,0,10"/>
+
+                    <TextBlock Text="Phím tắt chụp &amp; dịch màn hình (OCR):"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Margin="0,2,0,6"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <CheckBox x:Name="OcrCtrlCheck" Content="Ctrl" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                        <CheckBox x:Name="OcrAltCheck" Content="Alt" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                        <CheckBox x:Name="OcrShiftCheck" Content="Shift" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="+" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="OcrKeyCombo" Style="{StaticResource FlatComboBoxStyle}" Width="74"/>
+                    </StackPanel>
+
+                    <CheckBox x:Name="UseGeminiVisionOcrCheck"
+                              Content="Dùng Gemini Vision cho OCR (đọc tốt font truyện tranh, cần Gemini API Key &amp; tốn quota)"
+                              Foreground="{StaticResource TextPrimaryBrush}"
+                              FontSize="12"
+                              Margin="0,0,0,10"/>
+
+                    <CheckBox x:Name="AutoTranslateCheck"
+                              Content="Tự động dịch sau khi ngừng gõ ở cửa sổ chính"
+                              Foreground="{StaticResource TextPrimaryBrush}"
+                              FontSize="12"
+                              Margin="0,0,0,8"/>
+
+                    <CheckBox x:Name="SynonymsCheck"
+                              Content="Gợi ý từ đồng nghĩa giống DeepL khi bôi đen từ/cụm ngắn (1–4 từ)"
+                              Foreground="{StaticResource TextPrimaryBrush}"
+                              FontSize="12"/>
+                </StackPanel>
+
+                <Border Style="{StaticResource DividerStyle}" Margin="0,0,0,14"/>
+
+                <!-- GIAO DIỆN POPUP & CHỮ -->
+                <Border Style="{StaticResource SectionHeaderBorderStyle}">
+                    <TextBlock Text="GIAO DIỆN POPUP &amp; CHỮ" Style="{StaticResource SectionHeaderTextStyle}"/>
+                </Border>
+                <StackPanel Margin="4,10,4,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="150"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Font chữ:"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"/>
+                            <ComboBox x:Name="FontCombo"
+                                      Style="{StaticResource FlatComboBoxStyle}"
+                                      Margin="0,4,0,0"
+                                      SelectionChanged="FontCombo_SelectionChanged"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock x:Name="FontSizeLabel"
+                                       Text="Cỡ chữ: 13.5"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"/>
+                            <Slider x:Name="FontSizeSlider"
+                                    Minimum="11"
+                                    Maximum="22"
+                                    TickFrequency="0.5"
+                                    IsSnapToTickEnabled="True"
+                                    Margin="0,10,0,0"
+                                    ValueChanged="FontSizeSlider_ValueChanged"/>
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="+ Thêm font (.ttf / .otf)"
+                                Click="AddFont_Click"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                FontSize="12"
+                                Padding="12,5"
+                                Margin="0,0,8,0"/>
+                        <Button x:Name="RemoveFontBtn"
+                                Content="Xóa font đã chọn"
+                                Click="RemoveFont_Click"
+                                Style="{StaticResource LinkButtonStyle}"
+                                Foreground="{StaticResource DangerTextBrush}"
+                                Visibility="Collapsed"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Style="{StaticResource DividerStyle}" Margin="0,0,0,14"/>
+
+                <!-- BỘ THUẬT NGỮ / XƯNG HÔ -->
+                <Border Style="{StaticResource SectionHeaderBorderStyle}">
+                    <TextBlock Text="BỘ THUẬT NGỮ / XƯNG HÔ (TỐI ĐA 10 BỘ)" Style="{StaticResource SectionHeaderTextStyle}"/>
+                </Border>
+                <StackPanel Margin="4,10,4,6">
+                    <ComboBox x:Name="GlossaryCombo"
+                              Style="{StaticResource FlatComboBoxStyle}"
+                              Margin="0,0,0,8"
+                              SelectionChanged="GlossaryCombo_SelectionChanged"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="+ Tạo bộ mới"
+                                Click="NewGlossary_Click"
+                                Style="{StaticResource LinkButtonStyle}"
+                                Margin="0,0,8,0"/>
+                        <Button Content="Xóa bộ này"
+                                Click="DeleteGlossary_Click"
+                                Style="{StaticResource LinkButtonStyle}"
+                                Foreground="{StaticResource DangerTextBrush}"
+                                Margin="0,0,8,0"/>
+                        <Button Content="Khôi phục mặc định"
+                                Click="ResetGlossary_Click"
+                                Style="{StaticResource LinkButtonStyle}"
+                                Foreground="{StaticResource TextSecondaryBrush}"/>
+                    </StackPanel>
+                    <TextBox x:Name="GlossaryContentBox"
+                             Style="{StaticResource FlatTextBoxStyle}"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             Height="110"/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

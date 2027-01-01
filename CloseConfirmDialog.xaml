@@ -1,0 +1,49 @@
+﻿<Window x:Class="ContextTranslateDesktop.CloseConfirmDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ContextTranslate"
+        Width="420"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource SurfaceWhiteBrush}"
+        FontFamily="{StaticResource AppFontFamily}"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
+    <StackPanel Margin="22,18,22,20">
+        <TextBlock Text="ContextTranslate"
+                   FontSize="15"
+                   FontWeight="Bold"
+                   Foreground="{StaticResource BrandBlueBrush}"/>
+        <Border Style="{StaticResource BrandUnderlineStyle}" Width="30" Margin="0,3,0,12"/>
+
+        <TextBlock Text="Bạn thực sự muốn thoát?"
+                   FontSize="16"
+                   FontWeight="Bold"
+                   Foreground="{StaticResource TextPrimaryBrush}"
+                   Margin="0,0,0,8"/>
+        <TextBlock Text="Chạy ngầm sẽ giúp bạn tiếp tục dùng phím tắt để dịch nhanh từ bất kỳ ứng dụng nào."
+                   FontSize="13"
+                   Foreground="{StaticResource TextSecondaryBrush}"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,14"/>
+        <CheckBox x:Name="RememberCheck"
+                  Content="Ghi nhớ lựa chọn của tôi (có thể đổi lại trong Cài đặt)"
+                  FontSize="12"
+                  Foreground="{StaticResource TextPrimaryBrush}"
+                  Margin="0,0,0,16"/>
+
+        <Border Style="{StaticResource DividerStyle}" Margin="0,0,0,14"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Thoát hẳn"
+                    Click="Quit_Click"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Margin="0,0,10,0"/>
+            <Button Content="Chạy ngầm"
+                    Click="Background_Click"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Padding="20,8"/>
+        </StackPanel>
+    </StackPanel>
+</Window>
